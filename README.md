@@ -1,4 +1,4 @@
-# Universal Video Downloader
+we# Universal Video Downloader
 
 A local web app for downloading video or audio from a URL. It uses **Python**, **Flask**, and **yt-dlp**. **FFmpeg** is required for tasks such as merging separate video and audio streams and extracting audio as MP3.
 
@@ -52,4 +52,12 @@ Install FFmpeg using your operating system's package manager or the instructions
 ```bash
 ffmpeg -version
 ```
+
+Run
+Start the application:
+```
+python app.py
+```
+
+Then visit http://127.0.0.1:5000 in your browser. The app is configured for local use; avoid exposing it directly to the public internet.
 
