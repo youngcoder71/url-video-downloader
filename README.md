@@ -25,3 +25,10 @@ Clone the repository and move into the project directory:
 ```bash
 git clone https://github.com/youngcoder71/url-video-downloader.git
 cd url-video-downloader
+
+
+Optional but recommended: create and activate a virtual environment.
+python -m venv .venv
+
+Linux or macOS:
+source .venv/bin/activate
