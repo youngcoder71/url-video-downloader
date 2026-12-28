@@ -28,7 +28,11 @@ cd url-video-downloader
 ```
 
 Optional but recommended: create and activate a virtual environment.
+```bash
 python -m venv .venv
+```
 
 Linux or macOS:
+```bash
 source .venv/bin/activate
+```
