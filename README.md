@@ -36,3 +36,20 @@ Linux or macOS:
 ```bash
 source .venv/bin/activate
 ```
+
+Windows:
+```bash
+.venv\Scripts\Activate.ps1
+```
+
+Install the Python packages:
+```python
+python -m pip install Flask yt-dlp
+```
+
+Install FFmpeg using your operating system's package manager or the instructions at ffmpeg.org. Check that it is available:
+
+```bash
+ffmpeg -version
+```
+
