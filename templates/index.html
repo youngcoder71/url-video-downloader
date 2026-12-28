@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Universal Downloader</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #10131c;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 520px;
+    margin: 30px auto;
+    background: #1b2030;
+    padding: 22px;
+    border-radius: 18px;
+}
+
+h1 {
+    text-align: center;
+    color: #6c9cff;
+    font-size: 25px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #aab1c5;
+    margin-bottom: 25px;
+}
+
+input, select, button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 9px;
+    font-size: 15px;
+}
+
+input, select {
+    background: #292f42;
+    color: white;
+}
+
+button {
+    background: #3979f6;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .5;
+}
+
+.thumbnail {
+    display: none;
+    width: 100%;
+    margin-top: 20px;
+    border-radius: 12px;
+}
+
+.details {
+    margin-top: 15px;
+    color: #d3d8e7;
+    overflow-wrap: anywhere;
+}
+
+.progress-container {
+    display: none;
+    margin-top: 20px;
+}
+
+.progress-bg {
+    background: #353c50;
+    height: 12px;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: #3979f6;
+    width: 0%;
+    height: 100%;
+    transition: width .3s;
+}
+
+.status {
+    margin-top: 12px;
+    color: #8db1ff;
+    overflow-wrap: anywhere;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.option input {
+    width: auto;
+    margin: 0;
+}
+
+footer {
+    text-align: center;
+    margin-top: 25px;
+    color: #778096;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Universal Downloader</h1>
+
+<p class="subtitle">
+Download videos and audio from supported websites
+</p>
+
+<input
+    type="url"
+    id="videoUrl"
+    placeholder="Paste video URL here"
+>
+
+<button id="previewBtn" onclick="getInfo()">
+    Get Video Information
+</button>
+
+<img id="thumbnail" class="thumbnail">
+
+<div id="details" class="details"></div>
+
+<label for="quality">Video Quality</label>
+
+<select id="quality">
+    <option value="best">Best Available Quality</option>
+    <option value="1080">1080p</option>
+    <option value="720">720p</option>
+    <option value="480">480p</option>
+    <option value="360">360p</option>
+</select>
+
+<div class="option">
+    <input type="checkbox" id="audio">
+    <label for="audio">Download audio only (MP3)</label>
+</div>
+
+<button id="downloadBtn" onclick="startDownload()">
+    Download Now
+</button>
+
+<div class="progress-container" id="progressContainer">
+
+    <div class="progress-bg">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="status" id="status">
+        Waiting...
+    </div>
+
+</div>
+
+<footer>
+Universal Downloader | Powered by Python + yt-dlp
+</footer>
+
+</div>
+
+<script>
+
+let polling = false;
+
+function getURL() {
+    return document.getElementById("videoUrl").value.trim();
+}
+
+async function getInfo() {
+
+    const url = getURL();
+
+    if (!url) {
+        alert("Please paste a video URL.");
+        return;
+    }
+
+    const button = document.getElementById("previewBtn");
+    button.disabled = true;
+    button.textContent = "Loading...";
+
+    try {
+
+        const response = await fetch("/api/info", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({url})
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Could not retrieve video.");
+        }
+
+        const image = document.getElementById("thumbnail");
+
+        image.src = data.thumbnail || "";
+        image.style.display = data.thumbnail ? "block" : "none";
+
+        const details = document.getElementById("details");
+        details.textContent =
+            "Title: " + data.title +
+            "\nUploader: " + data.uploader +
+            "\nWebsite: " + data.site +
+            "\nDuration: " + (data.duration || "Unknown") + " seconds";
+
+        details.style.whiteSpace = "pre-line";
+
+    } catch (error) {
+        alert(error.message);
+    }
+
+    button.disabled = false;
+    button.textContent = "Get Video Information";
+}
+
+
+async function startDownload() {
+
+    if (polling) return;
+
+    const url = getURL();
+
+    if (!url) {
+        alert("Please paste a video URL.");
+        return;
+    }
+
+    const audio = document.getElementById("audio").checked;
+
+    const quality = document.getElementById("quality").value;
+
+    const button = document.getElementById("downloadBtn");
+
+    button.disabled = true;
+
+    document.getElementById("progressContainer").style.display = "block";
+
+    document.getElementById("status").textContent = "Starting...";
+
+    document.getElementById("progressBar").style.width = "0%";
+
+    try {
+
+        const response = await fetch("/api/download", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                url,
+                quality,
+                audio
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Could not start download.");
+        }
+
+        polling = true;
+        await checkProgress(data.job_id);
+
+    } catch (error) {
+
+        document.getElementById("status").textContent = error.message;
+
+    } finally {
+
+        polling = false;
+        button.disabled = false;
+    }
+}
+
+
+async function checkProgress(jobId) {
+
+    while (true) {
+
+        const response = await fetch("/api/status/" + jobId);
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Could not check progress.");
+        }
+
+        const percent = parseFloat(data.progress) || 0;
+
+        document.getElementById("progressBar").style.width =
+            Math.min(100, Math.max(0, percent)) + "%";
+
+        document.getElementById("status").textContent =
+            "Status: " + data.status +
+            " | Progress: " + data.progress +
+            (data.speed ? " | Speed: " + data.speed : "") +
+            (data.eta ? " | ETA: " + data.eta : "") +
+            (data.message ? " | " + data.message : "");
+
+        if (["completed", "error"].includes(data.status)) {
+            break;
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+}
+
+</script>
+
+</body>
+</html>
